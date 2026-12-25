@@ -10,6 +10,7 @@ import { LEAD, ROW, TALL, ago, clip, colorOf, fit, namesOf, rowSvg, rowText, run
 import type { Drawn } from './git'
 import { AMBER, GLYPHS, MID, RED, iconSvg, inkOf, letterOf, spinnerSvg } from './icons'
 import type { IconName } from './icons'
+import { drawnAs, freeScroll, ready } from './scroll'
 
 // The same values as in actions.ts: the engine wants them declared in each file that reads them.
 const snap = atom({ plugin: 'sidetrack', key: 'snap' } as const, null, { shape: 'snap-5' })
@@ -42,10 +43,9 @@ const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 const cut = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1)}…` : text)
 
-// Where the pane was last drawn.
-let isOnDesktop = false
-
 export const register: Register = on => {
+  freeScroll(on, PANE)
+
   on('session.start', async ($, e, next) => {
     const prefs = (await $.store.get('prefs')) as { closed?: unknown; isSigning?: unknown } | undefined
     await set($, {
@@ -72,17 +72,11 @@ export const register: Register = on => {
     return {}
   })
 
-  // The engine remembers the control last pressed. Whenever the pane itself takes focus, the desktop app asks for
-  // that control and scrolls back to it, however far away it is. So on the desktop nothing is remembered: the
-  // app's own focus still moves as usual. In a terminal the engine's memory is the focus, so it stays.
-  on('ui.focus', { requestId: PANE }, ($, e, next) => (isOnDesktop && e.element !== undefined ? {} : next(e)))
-
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Code, Input, Text } = $.ui.resolve(e)
     const Svg = e.surface === 'terminal' ? null : $.ui.resolve(e).Svg
     // Only a pointer can reveal a control, so every other surface shows them all.
     const canHover = e.surface === 'desktop'
-    isOnDesktop = canHover
     // The desktop app reads a gap of 0 as unset, and then spaces out any list that holds a button.
     const NONE = e.surface === 'desktop' ? 0.0001 : 0
     const s = await read($, snap)
@@ -601,7 +595,7 @@ export const register: Register = on => {
     const turn = async (page: number) => {
       await turnTo($, page)
       // The page has turned either way: where it lands is a nicety.
-      await $.ui.scroll({ to: { key: 'toggle:commits' }, in: PANE, block: 'start' }).catch(() => undefined)
+      await $.ui.scroll({ to: { key: drawnAs('toggle:commits') }, in: PANE, block: 'start' }).catch(() => undefined)
     }
     const pager = (where: string) => (s.page > 0 || s.hasMore) && (
       <Box flexDirection="row" alignItems="center" gap="xs">
@@ -747,11 +741,12 @@ export const register: Register = on => {
       else runs.push([p])
     }
 
-    return (
+    return ready(
       <Box flexDirection="column" gap="lg">
         {head}
         {runs.map(run => (run.length === 1 ? run[0]?.part : <Box key={`run:${run[0]?.id}`} flexDirection="column" gap="xs">{run.map(r => r.part)}</Box>))}
-      </Box>
+      </Box>,
+      e.surface, Box, REACH,
     )
   })
 }
