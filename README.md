@@ -1,26 +1,35 @@
-<p>
+<div align="center">
   <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/header-phone-dark.png">
-    <source media="(max-width: 600px)" srcset="assets/header-phone-light.png">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-    <img src="assets/header-light.png" width="100%" alt="Sidetrack: VS Code style source control, beside your Claude chat. The pane's history view runs down the right side, and its colored branch lines curve out underneath the title.">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" width="380" alt="Four colored branch lines that run side by side in the shape of an S">
   </picture>
-</p>
 
-Claude writes the code and you decide what goes into Git. Sidetrack puts a source control view like the one in VS Code in a pane next to the conversation, so you can stage files, read diffs, commit, push, switch branches and look back through the commit tree without leaving Claude Code.
+# Sidetrack
+
+### VS Code style source control, beside your Claude chat
+
+[![Claude Code: 2.1.287+](https://img.shields.io/badge/Claude_Code-2.1.287%2B-black?logo=claude&logoColor=white)](#install) [![Best in: the desktop app](https://img.shields.io/badge/Best_in-the_desktop_app-black)](#install) [![Tested on: macOS](https://img.shields.io/badge/Tested_on-macOS-black?logo=apple&logoColor=white)](#install) [![License: MIT](https://img.shields.io/badge/License-MIT-black)](LICENSE)
+
+[Install](#install) &nbsp;•&nbsp; [Commit](#stage-and-commit) &nbsp;•&nbsp; [Branches](#follow-the-branches) &nbsp;•&nbsp; [Privacy](#privacy)
+
+<br>
+
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.webp">
+    <img src="assets/demo-light.webp" width="420" alt="Four clicks in the pane: Stage all, Write message, Commit, and Push. The new commit appears at the top of the history and the branch is up to date.">
+  </picture>
+
+</div>
+
+## Get started
+
+Claude writes the code and you decide what goes into Git. Stage files, read diffs, commit, push, switch branches and look back through the commit tree, all in a pane next to the conversation.
 
 ```sh
 claude plugin install sidetrack --marketplace divisionseven/sidetrack
 ```
 
-Then type `/git` in a session. [Other ways to install](#install)
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.webp">
-    <img src="assets/demo-light.webp" width="420" alt="Four clicks in the pane: Stage all, Write message, Commit, and Push. The new commit appears at the top of the history and the branch is up to date.">
-  </picture>
-</p>
+Then type `/git` in a session. There are [other ways to install](#install) too.
 
 ## Stage and commit
 
