@@ -131,6 +131,18 @@ claude plugin test ./sidetrack
 
 `hooks/git.ts` parses Git's output and lays out the tree, `hooks/actions.ts` runs Git, and `hooks/register.tsx` draws the pane.
 
+## Support Sidetrack
+
+[![GitHub Sponsors: Donate](https://img.shields.io/badge/GitHub%20Sponsors-Donate-green?logo=githubsponsors)](https://github.com/sponsors/divisionseven) [![Buy Me a Coffee: Donate](https://img.shields.io/badge/BuyMeACoffee-Donate-green?logo=buymeacoffee)](https://buymeacoffee.com/divisionseven)
+
+> [!NOTE]
+> Sidetrack is free and open-source software, built and maintained independently.
+> If the tool provides value to your workflow or organization, consider supporting its
+> continued development, and starring the project so that others can find it.
+>
+> Your support helps fund ongoing maintenance, feature development, and infrastructure
+> costs — keeping the project available to everyone at no cost. Thank you.
+
 ## License
 
 [MIT](LICENSE)
