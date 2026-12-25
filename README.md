@@ -8,7 +8,7 @@
 
 ### VS Code style source control, beside your Claude chat
 
-[![Claude Code: 2.1.287+](https://img.shields.io/badge/Claude_Code-2.1.287%2B-black?logo=claude&logoColor=white)](#install) [![Best in: the desktop app](https://img.shields.io/badge/Best_in-the_desktop_app-black)](#install) [![Tested on: macOS](https://img.shields.io/badge/Tested_on-macOS-black?logo=apple&logoColor=white)](#install) [![License: MIT](https://img.shields.io/badge/License-MIT-black)](LICENSE)
+[![Claude Code: 2.1.287+](https://img.shields.io/badge/Claude_Code-2.1.287%2B-D97757?logo=claude&logoColor=white)](#install) [![Best in: the desktop app](https://img.shields.io/badge/Best_in-the_desktop_app-blue)](#install) [![Tested on: macOS](https://img.shields.io/badge/Tested_on-macOS-brightgreen?logo=apple&logoColor=white)](#install) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 [Install](#install) &nbsp;•&nbsp; [Commit](#stage-and-commit) &nbsp;•&nbsp; [Branches](#follow-the-branches) &nbsp;•&nbsp; [Privacy](#privacy)
 
