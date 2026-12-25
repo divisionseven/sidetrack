@@ -13,7 +13,7 @@ import type { IconName } from './icons'
 
 // The same values as in actions.ts: the engine wants them declared in each file that reads them.
 const snap = atom({ plugin: 'sidetrack', key: 'snap' } as const, null, { shape: 'snap-5' })
-const view = atom({ plugin: 'sidetrack', key: 'view' } as const, FIRST, { shape: 'view-5' })
+const view = atom({ plugin: 'sidetrack', key: 'view' } as const, FIRST, { shape: 'view-6' })
 
 const PANE = 'sidetrack'
 // The pixels in one column of the desktop's font.
@@ -42,6 +42,9 @@ const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 const cut = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1)}…` : text)
 
+// Where the pane was last drawn.
+let isOnDesktop = false
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const prefs = (await $.store.get('prefs')) as { closed?: unknown; isSigning?: unknown } | undefined
@@ -69,11 +72,17 @@ export const register: Register = on => {
     return {}
   })
 
+  // The engine remembers the control last pressed. Whenever the pane itself takes focus, the desktop app asks for
+  // that control and scrolls back to it, however far away it is. So on the desktop nothing is remembered: the
+  // app's own focus still moves as usual. In a terminal the engine's memory is the focus, so it stays.
+  on('ui.focus', { requestId: PANE }, ($, e, next) => (isOnDesktop && e.element !== undefined ? {} : next(e)))
+
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Code, Input, Text } = $.ui.resolve(e)
     const Svg = e.surface === 'terminal' ? null : $.ui.resolve(e).Svg
     // Only a pointer can reveal a control, so every other surface shows them all.
     const canHover = e.surface === 'desktop'
+    isOnDesktop = canHover
     // The desktop app reads a gap of 0 as unset, and then spaces out any list that holds a button.
     const NONE = e.surface === 'desktop' ? 0.0001 : 0
     const s = await read($, snap)
@@ -241,8 +250,13 @@ export const register: Register = on => {
     const menu = (rows: RenderChildren) => (
       <Box flexDirection="column" gap={NONE} paddingX="xs" paddingY="xs" borderStyle="round" borderColor={LINE} backgroundColor={PANEL}>{rows}</Box>
     )
-    // `autoFocus` yields to the button just pressed, so ask for the field by name once it is drawn.
+    // `autoFocus` yields to the button just pressed. On the desktop that button takes a new key each time it asks
+    // for a field, so there is nothing to yield to. Elsewhere, ask for the field by name once it is drawn.
+    const opener = (key: string, field: string) => (canHover && v.wanted.field === field ? `${key}#${v.wanted.times}` : key)
+    const takes = (field: string) => (!canHover || v.wanted.field === field ? { autoFocus: true as const } : {})
+    const want = (field: string) => ({ wanted: { field, times: v.wanted.times + 1 } })
     const typeIn = async (key: string) => {
+      if (canHover) return
       await $.ui.focus({ requestId: PANE, key }).catch(() => undefined)
       // The drawing that brings the field hands focus back to the pressed button as it lands, about
       // a tenth of a second later. Asking again once the field has it changes nothing.
@@ -408,7 +422,7 @@ export const register: Register = on => {
     const hasMessage = total > 0 || isMerge || canRewrite || whatIsTyped() !== ''
     const commitPart = section('commit', 'Commit', null, null, () => (
       <Box flexDirection="column" gap="sm">
-        {hasMessage && <Input key={`message-${v.draftId}`} rows={3} placeholder={st.staged.length ? 'Describe your changes. Return commits them.' : 'Describe your changes'} value={v.draft}
+        {hasMessage && <Input key={`message-${v.draftId}`} rows={3} {...(canHover ? takes('message') : {})} placeholder={st.staged.length ? 'Describe your changes. Return commits them.' : 'Describe your changes'} value={v.draft}
           onInput={async t => {
             type(t)
             if (v.error && v.errorAt === 'commit') await set($, { error: '' }) // They are fixing it.
@@ -423,7 +437,7 @@ export const register: Register = on => {
           {isMerge && st.conflicts.length > 0
             ? <Text dimColor>{`Resolve ${st.conflicts.length} ${st.conflicts.length === 1 ? 'conflict' : 'conflicts'} to finish`}</Text>
             : total > 0 || isMerge
-            ? <Button key="commit" variant="primary" onPress={save}>{v.busy === 'Committing' ? 'Committing…' : isMerge ? 'Finish merge' : isNarrow ? `Commit ${st.staged.length || total}` : st.staged.length ? `Commit ${st.staged.length} staged` : `Commit ${files(total)}`}</Button>
+            ? <Button key={opener('commit', 'message')} variant="primary" onPress={save}>{v.busy === 'Committing' ? 'Committing…' : isMerge ? 'Finish merge' : isNarrow ? `Commit ${st.staged.length || total}` : st.staged.length ? `Commit ${st.staged.length} staged` : `Commit ${files(total)}`}</Button>
             : <Box flexDirection="row" alignItems="center" gap="xs">{icon('check')}<Text dimColor>Nothing to commit</Text></Box>}
           {total > 0 && !(isMerge && st.conflicts.length > 0) && press('suggest', 'Write message', () => suggest($), { icon: 'spark', doing: 'Writing', ...(isNarrow ? { shown: 'Write' } : {}) })}
           <Box flexGrow={1} />
@@ -519,7 +533,7 @@ export const register: Register = on => {
     }
     const branchForm = (hash: string) => (
       <Box flexDirection="row" alignItems="center" gap="xs">
-        {fill(<Input key="branch-name" autoFocus placeholder="Branch name" submitLabel="Create" onSubmit={async t => {
+        {fill(<Input key="branch-name" {...takes('branch-name')} placeholder="Branch name" submitLabel="Create" onSubmit={async t => {
           const name = t.trim()
           if (name && (await act($, 'Creating the branch', [['switch', '-c', name, hash]], `commit:${hash}`))) await set($, { branchFrom: null })
         }} />)}
@@ -571,7 +585,7 @@ export const register: Register = on => {
                 {iconButton(`more:${c.hash}`, 'more', 'More actions for this commit', () => toggleMenu(c.hash))}
               </Box>,
               v.menu === c.hash && <Box flexDirection="column" gap={NONE}>{[
-                menuRow('branch-here', 'branch', 'Start a branch here', '', async () => { await set($, { isPicking: false, menu: '', branchFrom: c.hash }); await typeIn('branch-name') }),
+                menuRow('branch-here', 'branch', 'Start a branch here', '', async () => { await set($, { isPicking: false, menu: '', branchFrom: c.hash, ...want('branch-name') }); await typeIn('branch-name') }),
                 !isHead(c) && c.parents.length < 2 && menuRow('pick', 'plus', st.isDetached ? 'Copy onto this commit' : `Copy onto ${cut(st.branch, 20)}`, 'cherry-pick', () => ask(at, `Apply ${short} on top of ${st.isDetached ? 'the current commit' : st.branch}? This makes a new commit.`, 'Cherry-pick', [['cherry-pick', ...sign, c.hash]], 'Cherry-picked')),
                 c.parents.length < 2 && menuRow('revert', 'undo', 'Undo with a new commit', 'revert', () => ask(at, `Undo ${short} with a new commit${st.isDetached ? '' : ` on ${st.branch}`}?`, 'Revert', [['revert', '--no-edit', ...sign, c.hash]], 'Reverted')),
               ]}</Box>,
@@ -601,14 +615,14 @@ export const register: Register = on => {
         await set($, { scope: v.scope === 'all' ? 'current' : 'all', page: 0 })
         await refresh($)
       }, v.scope === 'all' ? 'Showing all branches. Show only this one' : 'Showing this branch. Show all of them'),
-      iconButton('find-commit', v.isSearching ? 'close' : 'search', v.isSearching ? 'Close search' : 'Search commits', async () => {
-        await set($, { isSearching: !v.isSearching, ...(v.search ? { search: '', page: 0 } : {}) })
+      iconButton(opener('find-commit', 'search'), v.isSearching ? 'close' : 'search', v.isSearching ? 'Close search' : 'Search commits', async () => {
+        await set($, { isSearching: !v.isSearching, ...(v.isSearching ? {} : want('search')), ...(v.search ? { search: '', page: 0 } : {}) })
         if (v.search) await refresh($)
         if (!v.isSearching) await typeIn('search')
       }),
     ], () => (
       <Box flexDirection="column" gap="xs">
-        {v.isSearching && <Input key="search" submitLabel="Search" placeholder="Words in a message" value={v.search} autoFocus
+        {v.isSearching && <Input key="search" submitLabel="Search" placeholder="Words in a message" value={v.search} {...takes('search')}
           onSubmit={async t => { await set($, { search: t.trim(), page: 0 }); await refresh($) }} />}
         {s.commits.length === 0 && <Text dimColor>{v.search ? 'No commits match.' : 'No commits yet.'}</Text>}
         {s.page > 0 && pager('start')}
@@ -660,7 +674,7 @@ export const register: Register = on => {
       )
       return menu([
         <Box flexDirection="row" alignItems="center" justifyContent="space-between" gap="xs" paddingBottom="xs">
-          {fill(<Input key="branch-find" autoFocus placeholder="Find or create a branch"
+          {fill(<Input key="branch-find" {...takes('branch-find')} placeholder="Find or create a branch"
             onInput={t => set($, { find: t })}
             onSubmit={async t => {
               const name = t.trim()
@@ -697,8 +711,8 @@ export const register: Register = on => {
         {v.root !== '' && <Box>{quiet('repo', nameOf(s.root), () => goTo($, ''), 'Change repository')}</Box>}
         <Box flexDirection="row" alignItems="center" gap="xs">
           <Box flexDirection="column" flexShrink={1} minWidth={0} {...reachLeft}>
-            <Button key="branch" plain label={`Branch: ${st.isDetached ? 'none' : st.branch}`} onPress={async () => {
-              await set($, { isPicking: !v.isPicking, find: '' })
+            <Button key={opener('branch', 'branch-find')} plain label={`Branch: ${st.isDetached ? 'none' : st.branch}`} onPress={async () => {
+              await set($, { isPicking: !v.isPicking, find: '', ...(v.isPicking ? {} : want('branch-find')) })
               if (!v.isPicking) await typeIn('branch-find')
             }}>
               <Box flexDirection="row" alignItems="center" gap="xs" {...insetLeft}>

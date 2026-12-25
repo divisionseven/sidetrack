@@ -11,10 +11,10 @@ export const PAGE = 50
 export const FIRST: View = {
   busy: '', error: '', errorAt: '', root: '', closed: [], folders: [], isPicking: false, find: '', menu: '',
   isSearching: false, isSigning: true, scope: 'all', search: '', page: 0, draft: '', draftId: 0,
-  pending: null, details: [], opens: [], whole: [], branchFrom: null,
+  pending: null, details: [], opens: [], whole: [], branchFrom: null, wanted: { field: '', times: 0 },
 }
 const snap = atom({ plugin: 'sidetrack', key: 'snap' } as const, null, { shape: 'snap-5' })
-const view = atom({ plugin: 'sidetrack', key: 'view' } as const, FIRST, { shape: 'view-5' })
+const view = atom({ plugin: 'sidetrack', key: 'view' } as const, FIRST, { shape: 'view-6' })
 
 // What the person has typed. Kept out of state so typing never redraws the field.
 let typed = ''
@@ -292,7 +292,10 @@ export async function commit($: EngineInterface, mode: 'staged' | 'all' | 'amend
   const s = repo?.status
   // A merge already has a message, and can end with nothing left to stage.
   const isMerge = repo?.operation === 'merge'
-  if (!message && mode !== 'amend' && !isMerge) return set($, { error: 'Type a commit message first.', errorAt: 'commit' })
+  if (!message && mode !== 'amend' && !isMerge) {
+    const { wanted } = await read($, view)
+    return set($, { error: 'Type a commit message first.', errorAt: 'commit', wanted: { field: 'message', times: wanted.times + 1 } })
+  }
   if (mode === 'staged' && !isMerge && !s?.staged.length) {
     return set($, { error: 'Nothing is staged yet.', errorAt: 'commit' })
   }

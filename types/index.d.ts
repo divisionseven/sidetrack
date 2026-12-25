@@ -76,6 +76,8 @@ export type View = {
   /** Long diffs the person asked to see in full. */
   whole: string[]
   branchFrom: string | null
+  /** The field last asked for, and how many times a button has asked for one. */
+  wanted: { field: string; times: number }
 }
 
 declare module 'claude-code' {

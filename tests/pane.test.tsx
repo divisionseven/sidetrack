@@ -105,7 +105,7 @@ test('finds any branch among a thousand, and offers to create a new one', async 
     await ui.input({ key: 'branch-find', kind: 'change', text: 'FAR-499' })
     await ui.press({ key: 'branch:origin/far-499' })
     expect(ran.includes('switch --track origin/far-499')).toBe(true)
-    await ui.press({ key: 'branch' })
+    await ui.press({ key: surface === 'desktop' ? 'branch#1' : 'branch' })
     await ui.input({ key: 'branch-find', kind: 'change', text: 'brand-new' })
     await ui.press({ key: 'create-branch' })
     expect(ran.includes('switch -c brand-new')).toBe(true)
@@ -212,10 +212,26 @@ test('Return in the branch field takes the only match, and creates a branch when
   await ui.press({ key: 'branch' })
   await ui.input({ key: 'branch-find', kind: 'change', text: 'al' })
   await ui.input({ key: 'branch-find', kind: 'submit', text: 'al' })
-  await ui.press({ key: 'branch' })
+  await ui.press({ key: 'branch#1' })
   await ui.input({ key: 'branch-find', kind: 'change', text: 'aler' })
   await ui.input({ key: 'branch-find', kind: 'submit', text: 'aler' })
   expect(ran.filter(r => r.startsWith('switch')).join()).toBe('switch -c al,switch alerts')
+})
+
+test('only the field last asked for takes the cursor, and its button steps aside for it', async ($, on) => {
+  repo(on, [ref('refs/heads/main')])
+  await $.command.run(open)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const takesCursor = async (key: string) => (await ui.find({ key }))?.props.autoFocus === true
+  await ui.press({ key: 'find-commit' })
+  expect(await ui.find({ key: 'find-commit' })).toBe(undefined)
+  expect(await takesCursor('search')).toBe(true)
+  await ui.press({ key: 'branch' })
+  expect(await takesCursor('branch-find')).toBe(true)
+  expect(await takesCursor('search')).toBe(false)
+  await ui.press({ key: 'branch#2' })
+  expect(await ui.find({ key: 'branch-find' })).toBe(undefined)
+  expect(await takesCursor('search')).toBe(false)
 })
 
 test('a merge with conflicts left offers no way to finish it', async ($, on) => {
