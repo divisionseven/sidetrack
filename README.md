@@ -133,6 +133,6 @@ claude plugin test ./sidetrack
 
 ## License
 
-[MIT](LICENSE). The screenshots show a made-up project with made-up people.
+[MIT](LICENSE)
 
 From the same maker: [Swatchbook](https://github.com/divisionseven/swatchbook), a theme picker for the Claude desktop app.
