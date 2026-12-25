@@ -1,0 +1,13 @@
+{
+  "name": "sidetrack",
+  "description": "VS Code style source control for Claude Code",
+  "owner": {
+    "name": "Division 7"
+  },
+  "plugins": [
+    {
+      "name": "sidetrack",
+      "source": "./"
+    }
+  ]
+}

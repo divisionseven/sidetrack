@@ -1,0 +1,11 @@
+{
+  "name": "sidetrack",
+  "version": "1.0.0",
+  "description": "VS Code style source control beside the chat: stage, commit, sync, and browse the commit tree",
+  "author": {
+    "name": "Division 7"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/divisionseven/sidetrack",
+  "types": "./types/index.d.ts"
+}
