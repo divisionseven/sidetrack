@@ -286,12 +286,12 @@ export function clip(diff: string, room: number): { diff: string; left: number }
   return { diff: kept.join('\n'), left: all.length - end }
 }
 
-// Branch names on a commit, yours first. A remote's copy of a branch already named only marks that name, and its HEAD says nothing.
+// Branch names on a commit, yours first and tags last. A remote's copy of a branch already named only marks that name, and its HEAD says nothing.
 // `at` is where the branch is at this commit: here, on the remote, or both.
 export type Name = { text: string; short: string; isHead: boolean; isTag: boolean; at: 'local' | 'remote' | 'both' }
 export function namesOf(refs: readonly string[], remotes: ReadonlySet<string>, locals: ReadonlySet<string>): Name[] {
   const plain = refs.filter(r => r !== 'HEAD' && !r.endsWith('/HEAD')).map(r => r.replace('HEAD -> ', ''))
-  return plain.flatMap(r => {
+  return plain.flatMap((r): Name[] => {
     const isTag = r.startsWith('tag: ')
     const text = r.replace('tag: ', '')
     const after = text.slice(text.indexOf('/') + 1)
@@ -300,5 +300,5 @@ export function namesOf(refs: readonly string[], remotes: ReadonlySet<string>, l
     const isRemote = !isTag && !locals.has(text) && (remotes.has(text) || (after !== text && locals.has(after)))
     const hasCopy = !isTag && locals.has(text) && plain.some(x => !x.startsWith('tag: ') && !locals.has(x) && x.includes('/') && x.slice(x.indexOf('/') + 1) === text)
     return [{ text, short: isRemote ? after : text, isHead: !isTag && refs.includes(`HEAD -> ${text}`), isTag, at: isRemote ? 'remote' : hasCopy ? 'both' : 'local' }]
-  })
+  }).sort((a, b) => Number(a.isTag) - Number(b.isTag))
 }

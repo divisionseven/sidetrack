@@ -44,6 +44,11 @@ test('a branch apart from its copy on the remote is told from it', () => {
   expect(namesOf(['topic', 'tag: old/topic'], new Set(), locals).map(n => n.at).join()).toBe('local,local')
 })
 
+test('branches are named before tags', () => {
+  const names = namesOf(['tag: v1', 'origin/main', 'main'], new Set(), new Set(['main']))
+  expect(names.map(n => `${n.short} ${n.at}`).join()).toBe('main both,v1 local')
+})
+
 test('up to 15 lines each get a column, the busy ones first, and the rest share a gray one', () => {
   for (const count of [3, 15, 16, 126]) {
     // Every tip waits for a parent further back, and the last one has a commit on every later row.
