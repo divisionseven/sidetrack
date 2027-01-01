@@ -257,3 +257,18 @@ test('a stash opens to show the files in it', async ($, on) => {
     await ui.unmount()
   }
 })
+
+test('a row names both its branch and its tag where they fit', async ($, on) => {
+  repo(on, [ref('refs/heads/main')])
+  await $.command.run(open)
+  const wide = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await wide.find({ type: 'Text', text: /^v1$/ })).toBeDefined()
+})
+
+test('a row with no room for both names its branch and counts the tag', async ($, on) => {
+  repo(on, [ref('refs/heads/main')])
+  await $.command.run(open)
+  const narrow = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 30 }, surface: 'desktop' })
+  expect(await narrow.find({ type: 'Text', text: /^v1$/ })).toBeUndefined()
+  expect(await narrow.find({ type: 'Text', text: /^\+1$/ })).toBeDefined()
+})

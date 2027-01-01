@@ -7,7 +7,7 @@ import {
   toggleCommitFile, toggleStash, turnTo, type, undo, whatIsTyped,
 } from './actions'
 import { LEAD, ROW, TALL, ago, clip, colorOf, fit, namesOf, rowSvg, rowText, runOnSvg, stepFor, treeWidth } from './git'
-import type { Drawn } from './git'
+import type { Drawn, Name } from './git'
 import { AMBER, GLYPHS, MID, RED, iconSvg, inkOf, letterOf, spinnerSvg } from './icons'
 import type { IconName } from './icons'
 import { drawnAs, freeScroll, ready } from './scroll'
@@ -510,18 +510,36 @@ export const register: Register = on => {
     const step = stepFor(rows, paneWidth)
     // What a name can take once the tree, the age and a few words have their room.
     const chipRoom = (row: Drawn | undefined) => Math.max(6, Math.min(20, Math.floor((paneWidth - (row ? treeWidth(row, step) : LEAD) - 150) / 7)))
+    // About how wide a label draws: its letters, its edges and its cloud.
+    const labelWidth = (n: Name, row: Drawn | undefined) => 18 + Math.min(n.short.length, chipRoom(row)) * 6 + (n.at === 'local' ? 0 : 18)
+    // A second name shows only where it leaves the whole subject in view.
+    const shownOn = (c: Commit, row: Drawn | undefined, names: readonly Name[]) => {
+      const [first, second] = names
+      if (!first) return []
+      const room = paneWidth - (row ? treeWidth(row, step) : LEAD) - 54
+      const isRoom = Svg && second && c.subject.length * 7 + labelWidth(first, row) + labelWidth(second, row) + 12 <= room
+      return isRoom ? [first, second] : [first]
+    }
     // A branch's name wears the color of its line.
     const chip = (c: Commit, row: Drawn | undefined) => {
       const names = namesOf(c.refs, remotes, locals)
-      const [first] = names
-      if (!first) return null
+      const shown = shownOn(c, row, names)
+      if (!shown.length) return null
       const color = colorOf(row?.color ?? 0)
+      // A cloud after the name: the remote is here too. Before it: this is the remote's branch.
+      const cloud = (alt: string) => Svg
+        ? <Box flexShrink={0}><Svg source={iconSvg('cloud', 14, 12)} alt={alt} width={14} height={12} /></Box>
+        : <Text size="caption" dimColor>{GLYPHS.cloud}</Text>
       return (
         <Box flexDirection="row" alignItems="center" gap={0.5} flexShrink={0}>
-          <Box paddingX="xs" paddingY={0} borderStyle="round" borderColor={first.isHead ? `${color}b3` : '#8d929c00'} backgroundColor={`${color}2e`}>
-            <Text size="caption" weight={first.isHead ? 'semibold' : 'regular'}>{cut(first.short, chipRoom(row))}</Text>
-          </Box>
-          {names.length > 1 && small(`+${names.length - 1}`)}
+          {shown.map(n => (
+            <Box key={`${n.isTag ? 'tag' : 'branch'}:${n.text}`} flexDirection="row" alignItems="center" gap={0.5} paddingX="xs" paddingY={0} borderStyle="round" borderColor={n.isHead ? `${color}b3` : '#8d929c00'} backgroundColor={`${color}2e`}>
+              {n.at === 'remote' && cloud('Remote branch')}
+              <Text size="caption" weight={n.isHead ? 'semibold' : 'regular'}>{cut(n.short, chipRoom(row))}</Text>
+              {n.at === 'both' && cloud('Also on the remote')}
+            </Box>
+          ))}
+          {names.length > shown.length && small(`+${names.length - shown.length}`)}
         </Box>
       )
     }
@@ -547,7 +565,7 @@ export const register: Register = on => {
       // Beside a wide tree there is no room left to read in, so the commit takes the whole pane.
       const isWide = width > paneWidth / 4 || paneWidth - width < 230
       // Say the subject again only if the row had to cut it: a column is about 8 pixels, a letter about 7.
-      const chipWidth = names[0] ? 30 + Math.min(names[0].short.length, chipRoom(row)) * 6 : 0
+      const chipWidth = shownOn(c, row, names).reduce((sum, n) => sum + labelWidth(n, row), names[0] ? 12 : 0)
       const isCut = !Svg || c.subject.length * 7 > paneWidth - width - chipWidth - 54
       return (
         <Box key={`detail:${c.hash}`} flexDirection="row" alignItems="stretch" gap="xs">
