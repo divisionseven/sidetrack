@@ -516,10 +516,16 @@ export const register: Register = on => {
       const [first] = names
       if (!first) return null
       const color = colorOf(row?.color ?? 0)
+      // A cloud after the name: the remote is here too. Before it: this is the remote's branch.
+      const cloud = (alt: string) => Svg
+        ? <Box flexShrink={0}><Svg source={iconSvg('cloud', 14, 12)} alt={alt} width={14} height={12} /></Box>
+        : <Text size="caption" dimColor>{GLYPHS.cloud}</Text>
       return (
         <Box flexDirection="row" alignItems="center" gap={0.5} flexShrink={0}>
-          <Box paddingX="xs" paddingY={0} borderStyle="round" borderColor={first.isHead ? `${color}b3` : '#8d929c00'} backgroundColor={`${color}2e`}>
+          <Box flexDirection="row" alignItems="center" gap={0.5} paddingX="xs" paddingY={0} borderStyle="round" borderColor={first.isHead ? `${color}b3` : '#8d929c00'} backgroundColor={`${color}2e`}>
+            {first.at === 'remote' && cloud('Remote branch')}
             <Text size="caption" weight={first.isHead ? 'semibold' : 'regular'}>{cut(first.short, chipRoom(row))}</Text>
+            {first.at === 'both' && cloud('Also on the remote')}
           </Box>
           {names.length > 1 && small(`+${names.length - 1}`)}
         </Box>
@@ -547,7 +553,7 @@ export const register: Register = on => {
       // Beside a wide tree there is no room left to read in, so the commit takes the whole pane.
       const isWide = width > paneWidth / 4 || paneWidth - width < 230
       // Say the subject again only if the row had to cut it: a column is about 8 pixels, a letter about 7.
-      const chipWidth = names[0] ? 30 + Math.min(names[0].short.length, chipRoom(row)) * 6 : 0
+      const chipWidth = names[0] ? 30 + Math.min(names[0].short.length, chipRoom(row)) * 6 + (names[0].at === 'local' ? 0 : 18) : 0
       const isCut = !Svg || c.subject.length * 7 > paneWidth - width - chipWidth - 54
       return (
         <Box key={`detail:${c.hash}`} flexDirection="row" alignItems="stretch" gap="xs">

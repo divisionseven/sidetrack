@@ -55,7 +55,7 @@ Git hooks don't run from the pane. [What to do about it](#git-hooks-dont-run)
   </picture>
 </p>
 
-Each branch keeps one color from its first commit to its merge, and its name wears the same color. Open a commit to read its message and files without losing your place in the tree. From there you can start a branch, cherry-pick, revert, copy the ID, or ask Claude about it.
+Each branch keeps one color from its first commit to its merge, and its name wears the same color. A cloud after a name means the remote is at that commit too. A cloud before it marks the remote's branch where yours is somewhere else, or where you have none. Open a commit to read its message and files without losing your place in the tree. From there you can start a branch, cherry-pick, revert, copy the ID, or ask Claude about it.
 
 History loads 50 commits at a time. Search looks through commit messages, and you can switch between all branches and the current one.
 

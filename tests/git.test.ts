@@ -31,8 +31,17 @@ test('a clipped diff still counts its own lines right', () => {
 test('a branch and its copy on the remote are one name', () => {
   const names = namesOf(['HEAD -> main', 'origin/main', 'origin/HEAD', 'origin/ana/logs', 'tag: v1'], new Set(['origin/ana/logs']), new Set(['main']))
   expect(names.map(n => n.short).join()).toBe('main,ana/logs,v1')
+  expect(names.map(n => n.at).join()).toBe('both,remote,local')
   const two = namesOf(['HEAD -> feature/login', 'login'], new Set(), new Set(['feature/login', 'login']))
   expect(two.map(n => n.short).join()).toBe('feature/login,login')
+})
+
+test('a branch apart from its copy on the remote is told from it', () => {
+  const locals = new Set(['main', 'topic'])
+  const ahead = namesOf(['HEAD -> main'], new Set(), locals)
+  const behind = namesOf(['origin/main'], new Set(), locals)
+  expect([...ahead, ...behind].map(n => `${n.short} ${n.at}`).join()).toBe('main local,main remote')
+  expect(namesOf(['topic', 'tag: old/topic'], new Set(), locals).map(n => n.at).join()).toBe('local,local')
 })
 
 test('up to 15 lines each get a column, the busy ones first, and the rest share a gray one', () => {
